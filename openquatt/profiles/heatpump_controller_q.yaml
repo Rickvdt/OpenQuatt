@@ -57,6 +57,10 @@ substitutions:
 esphome:
   build_flags:
     - -DOQ_POWER_HOUSE_LEARNING_TARGET=1
+    # Fork: main.cpp holds all lambdas and inline headers in one translation unit. With the fork's extra code
+    # its .text outgrows the 256 KB reach of Xtensa l32r to a separate literal pool ("dangerous relocation:
+    # l32r: literal target out of range"). Literals placed in the text section stay next to their code.
+    - -mtext-section-literals
 
 packages:
   oq_partition_migration: !include ../oq_partition_migration.yaml
