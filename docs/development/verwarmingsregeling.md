@@ -175,7 +175,10 @@ weegt ook in de keuze tussen HP1 en HP2 als single; de soft/peak-controle rekent
 zonder. De V1/V1.5-kaart heeft onder
 Quatts 35 °C-punt twee aanvoerpunten (25 en 30 °C) die op vlootdata zijn gefit:
 de COP-rijen zijn nieuw, de P_th-rijen herhalen 35 °C. Per cel daalt de COP niet
-richting lagere aanvoer (25 ≥ 30 ≥ 35 °C). Vanaf 35 °C is de kaart ongewijzigd.
+richting lagere aanvoer (25 ≥ 30 ≥ 35 °C). In deze fork zijn de rijen opnieuw gefit op
+vlootdata tot eind november, met vorst tot −15 °C: de huidige rijen waren het startpunt en
+alleen cellen met genoeg installaties zijn verschoven. Vanaf 79 Hz stijgt de COP van deze
+rijen niet meer met de frequentie, net als in Quatts 35 °C-rij. Vanaf 35 °C is de kaart ongewijzigd.
 
 Bij geldige flow en inlaattemperatuur voorspelt het model de waterketen
 HP1 → HP2: de uitlaat van HP1 wordt de inlaat voor HP2. Bij ontbrekende
