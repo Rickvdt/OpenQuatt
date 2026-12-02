@@ -142,7 +142,10 @@ saldo en de eventuele extra opdracht bij de volgende regeltick.
 
 Bij bevestigde verwarming onder het setpoint kan de dispatcher al draaiende
 units maximaal 1.000 W thermisch extra laten leveren binnen de bestaande
-limieten. Is de kamer op of boven het setpoint, dan wacht Power House met
+limieten. Met `balanced_pairs` volgt het inhalen dezelfde regels als de dispatcher: een
+verhoogd paar blijft hoogstens één stand uit elkaar, een unit die alleen draait gaat niet
+boven `kBalancedSingleMaxLevel`, en tijdens de defrost-hold (klep en herstartstaart) verhoogt
+het inhalen niets. Is de kamer op of boven het setpoint, dan wacht Power House met
 inhalen. Het saldo daalt ook tijdens het wachten met gemeten warmte boven
 de gewone vraag. Een volgende ontdooicyclus kan het inhalen tijdelijk
 pauzeren. Het saldo is begrensd op 400 Wh en vervalt uiterlijk 30 minuten na
