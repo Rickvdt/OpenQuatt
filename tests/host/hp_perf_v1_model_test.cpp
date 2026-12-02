@@ -114,6 +114,10 @@ void assert_low_supply_rows() {
       // Less lift never costs efficiency: the COP does not drop towards lower supply.
       for (int supply = 0; supply < kSupply35; ++supply)
         assert(oq_perf_v1::COP[ambient][supply][index] >= oq_perf_v1::COP[ambient][supply + 1][index]);
+      // Fork: from 79 Hz (index 7) up the fitted rows do not gain COP with frequency, as Quatt's 35 C row.
+      if (index > 7)
+        for (int supply = 0; supply < kSupply35; ++supply)
+          assert(oq_perf_v1::COP[ambient][supply][index] <= oq_perf_v1::COP[ambient][supply][index - 1]);
       // Between the low-supply nodes the COP is interpolated linearly, like the rest of the table.
       const float outside_c = oq_perf_v1::T_amb_bp[ambient];
       assert_value(oq_perf_v1::interp_cop(index + 1, outside_c, 32.5f),
