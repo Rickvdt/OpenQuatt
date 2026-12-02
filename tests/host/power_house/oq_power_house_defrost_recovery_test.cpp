@@ -3,6 +3,7 @@
 
 #include <cassert>
 #include <cmath>
+#include <cstdlib>
 
 namespace recovery = oq_power_house_defrost_recovery;
 namespace dispatch = oq_power_house_dispatch;
@@ -282,6 +283,40 @@ void extra_dispatch_can_upshift_a_single_running_unit() {
   assert(dispatch::apply_defrost_recovery(in, tuning, 1000.0f, INFINITY, result) == 0.0f);
 }
 
+// Fork: with balanced pairs the raised pair stays at most one level apart, a unit running alone is not raised
+// past the balanced single limit, and the defrost hold (valve and restart tail) is never undone by recovery.
+void extra_dispatch_follows_balanced_pairs_and_the_defrost_hold() {
+  auto in = running_duo();
+  in.hp2.levels[4].allowed = false;  // HP2 can only go 3 -> 5: the closest raise would be the far-apart 5+3
+  dispatch::DispatchTuning tuning{2000.0f, 2100.0f};
+  const dispatch::DispatchDecision normal{3, 3, 0, dispatch::Reason::KEEP_CURRENT, 6500.0f, 0.0f, 5000.0f, true, false};
+  auto result = normal;
+  assert(dispatch::apply_defrost_recovery(in, tuning, 1000.0f, INFINITY, result) == 750.0f);
+  assert(std::abs(result.hp1_level - result.hp2_level) == 2);
+  tuning.balanced_pairs = true;
+  result = normal;
+  assert(dispatch::apply_defrost_recovery(in, tuning, 1000.0f, INFINITY, result) == 400.0f);
+  assert(result.hp1_level == 4 && result.hp2_level == 3);
+
+  result = normal;
+  result.reason = dispatch::Reason::DEFROST_HOLD;
+  assert(dispatch::apply_defrost_recovery(in, tuning, 1000.0f, INFINITY, result) == 0.0f);
+  assert(result.hp1_level == 3 && result.hp2_level == 3 && result.reason == dispatch::Reason::DEFROST_HOLD);
+
+  in = running_duo();
+  in.hp2.candidate.previous_applied_level = 0;
+  in.hp1.candidate.previous_applied_level = 4;
+  in.hp1.levels[6] = {true, true, true, 3600.0f, 1050.0f, 61};
+  in.requested_w = 3000.0f;
+  const dispatch::DispatchDecision single{4, 0, 1, dispatch::Reason::KEEP_CURRENT, 6500.0f, 0.0f, 2900.0f, true, false};
+  tuning.balanced_pairs = false;
+  result = single;
+  assert(dispatch::apply_defrost_recovery(in, tuning, 1000.0f, INFINITY, result) == 600.0f && result.hp1_level == 6);
+  tuning.balanced_pairs = true;
+  result = single;
+  assert(dispatch::apply_defrost_recovery(in, tuning, 1000.0f, INFINITY, result) == 250.0f && result.hp1_level == 5);
+}
+
 }  // namespace
 
 int main() {
@@ -297,4 +332,5 @@ int main() {
   discards_incomplete_and_invalid_episodes();
   extra_dispatch_keeps_normal_capacity_deficit_and_topology();
   extra_dispatch_can_upshift_a_single_running_unit();
+  extra_dispatch_follows_balanced_pairs_and_the_defrost_hold();
 }
