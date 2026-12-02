@@ -867,8 +867,10 @@ inline DispatchDecision decide_dispatch(const DispatchInput& in, const DispatchT
 // ordinary capacity, deficit and expected power used by boiler dispatch.
 inline float apply_defrost_recovery(const DispatchInput& in, const DispatchTuning& tuning, float extra_w,
                                     float request_limit_w, DispatchDecision& normal) {
+  // The defrost hold (valve reversed and the restart tail after it) never raises a level, recovery included.
   if (!normal.output_valid || !std::isfinite(normal.expected_w) || !std::isfinite(extra_w) || extra_w <= 0.0f ||
-      in.hp1.defrost || in.hp1.valve_defrost || in.hp1.candidate.link_suspect ||
+      normal.reason == Reason::DEFROST_HOLD || in.hp1.defrost || in.hp1.valve_defrost ||
+      in.hp1.candidate.link_suspect ||
       (in.duo && (in.hp2.defrost || in.hp2.valve_defrost || in.hp2.candidate.link_suspect)))
     return 0.0f;
 
@@ -885,9 +887,15 @@ inline float apply_defrost_recovery(const DispatchInput& in, const DispatchTunin
   // additional movement to two levels per running unit beyond normal dispatch.
   const int max_hp1 = hp1 > 0 ? std::min(hp1 + 2, kMaxLevel) : 0;
   const int max_hp2 = hp2 > 0 ? std::min(hp2 + 2, kMaxLevel) : 0;
+  // With balanced pairs the raised pair stays at most one level apart, and a unit running alone is not raised
+  // past kBalancedSingleMaxLevel (nor further when normal dispatch already put it above).
+  const int single_cap = std::max(kBalancedSingleMaxLevel, std::max(hp1, hp2));
   for (int first = hp1; first <= max_hp1; ++first)
     for (int second = hp2; second <= max_hp2; ++second) {
       if (first == hp1 && second == hp2) continue;
+      if (!pair_spread_ok(tuning, first, second) ||
+          (tuning.balanced_pairs && topology(first, second) == 1 && std::max(first, second) > single_cap))
+        continue;
       const auto candidate = make_candidate(in, tuning, first, second, target_w);
       if (candidate.valid && candidate.over_soft_w <= 0.0f && candidate.thermal_w > reference_w &&
           candidate.thermal_w <= target_w &&
