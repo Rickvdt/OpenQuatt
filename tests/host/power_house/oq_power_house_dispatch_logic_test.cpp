@@ -1555,6 +1555,27 @@ void test_unusable_standby_counts_nothing() {
     assert(out.hp1_level == plain.hp1_level && out.hp2_level == plain.hp2_level && out.reason == plain.reason);
   }
 }
+// 4 Dec 07:10: HP1 at 39 Hz ran up to 45 Hz in its oil return. Modelled at the measured Hz it looked like it
+// over-delivered, so HP2 won better_heat and HP1 stopped mid oil return. The hold must keep the running unit.
+void test_oil_return_holds_the_running_unit() {
+  auto in = input(true);
+  const auto cfg = tuning();
+  in.requested_w = 3000.0f;
+  in.hp1.candidate.previous_applied_level = 2;
+  for (int level = 1; level <= kMaxLevel; ++level) in.hp1.levels[level].allowed = level == 2;
+  for (int level = 1; level <= kMaxLevel; ++level) in.hp2.levels[level].allowed = level == 3;
+  in.hp1.levels[2].thermal_w = 3500.0f;  // inflated by the oil-return frequency
+  auto out = decide_dispatch(in, cfg, {});
+  assert(out.hp1_level == 0 && out.hp2_level == 3 && out.reason == Reason::BETTER_HEAT);
+  const auto oil = observe_protection({}, {in.now_ms, false, false, true, 2, 0});
+  out = decide_dispatch(in, cfg, oil);
+  assert(out.hp1_level == 2 && out.hp2_level == 0 && out.reason == Reason::OIL_RETURN_HOLD);
+  // A real shortfall may still start the second unit.
+  in.requested_w = 6500.0f;
+  out = decide_dispatch(in, cfg, oil);
+  assert(out.hp1_level == 2 && out.hp2_level == 3 && out.reason != Reason::OIL_RETURN_HOLD);
+}
+
 void test_balanced_pairs_stay_one_level_apart() {
   const auto spread = [](const DispatchDecision& out) { return abs(out.hp1_level - out.hp2_level); };
   auto off = tuning();
@@ -1785,6 +1806,7 @@ int main() {
   test_mild_weather_run_extension_drives_compressor_requests();
   test_cold_weather_boiler_assist_tracks_remaining_demand();
   test_duo_holds_and_boost();
+  test_oil_return_holds_the_running_unit();
   test_duo_replays_1203_field_vector();
   test_voluntary_start_compares_heat_equivalent_power();
   test_voluntary_stop_needs_a_comparable_proposed_owner();
