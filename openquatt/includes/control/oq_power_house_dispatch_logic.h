@@ -720,8 +720,11 @@ inline DispatchDecision decide_dispatch(const DispatchInput& in, const DispatchT
                                   best.electrical_w + power_margin_w < current.electrical_w;
       const bool defrost_hold = owner_swap && (tail_active(state.hp1_defrost, in.now_ms, kDefrostHoldMs) ||
                                                tail_active(state.hp2_defrost, in.now_ms, kDefrostHoldMs));
+      // During an oil return the ODU drives its own frequency, so the running unit's heat estimate (built from the
+      // measured Hz) is no basis for trading it away. Handing over to the other unit is always held, like after a
+      // defrost; a second unit for a real shortfall still needs heat_ok to be held back.
       const bool oil_hold =
-          heat_ok && (topology_change || owner_swap) && tail_active(state.oil_return, in.now_ms, kOilReturnHoldMs);
+          (owner_swap || (heat_ok && topology_change)) && tail_active(state.oil_return, in.now_ms, kOilReturnHoldMs);
       const bool ordinary_hold =
           topology_change && heat_ok && !change_allowed && topology_hold_active(state, in.now_ms, kTopologyHoldMs);
       if (defrost_hold)
