@@ -15,7 +15,7 @@ git-excluded `CLAUDE.md` in the local clone (Windows toolchain details).
 | Item | State |
 |---|---|
 | Working branch | `personal-063` = upstream `v0.63.0` + 14 fork commits, head `18437a8d` (pushed) |
-| Last fix | `18437a8d` oil-return hold. Pushed 2026-12-04 ~11:45. **Not yet confirmed on the device.** The first build the user installed was still `12a38da` because the commit had not been pushed. Check the device version string ends in `+18437a8`. |
+| Last fix | `18437a8d` oil-return hold. Pushed 2026-12-04 ~11:45. **Not yet confirmed on the device.** The first build the user installed was still `12a38da` because the commit had not been pushed. Check that the device version string ends in `+18437a8` or the hash of a later `personal-063` commit (this handover commit, for example). |
 | Upstream | `v0.64.0` released, `upstream/dev` 9 commits past it. Fork not yet rebased onto 0.64. A test merge of `personal-063` into `v0.64.0` is conflict-free; `oq_power_house_dispatch_logic.h` is untouched by 0.64. |
 | Upstream oil-hold line | Still the old `heat_ok && (topology_change \|\| owner_swap) && ...` on `upstream/main` and `upstream/dev` (line 636). Our fix is an upstream candidate. |
 | Next data milestone | Winter refit of the V1/V1.5 25/30 °C map rows on a new fleet export, planned from about 2026-12-18 to 2027-01-01. |
@@ -356,7 +356,7 @@ then 55/70 (oil return), 253/254 (valve), 259 (floor) and 297 (CIC feed).
 
 ## 12. Open work, in suggested order
 
-1. **Confirm `18437a8d` on the device.** Version must end in `+18437a8`. Look for an oil return in a
+1. **Confirm `18437a8d` on the device.** The version hash must be `18437a8` or a later `personal-063` commit. Look for an oil return in a
    recording (they happen every few hours at 5–9 °C). Then, if the user asks, draft the upstream issue/PR.
 2. **Rebase onto v0.64.0** as `personal-064` when the user wants it. The merge is conflict-free, but check
    semantic overlap with upstream "Voeg enkelvoudig bedrijf toe aan Duo-installaties" (#1040, user-selectable
