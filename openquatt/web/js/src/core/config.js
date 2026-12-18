@@ -149,6 +149,7 @@
     ["manualCoolingEnable", DOMAIN_SWITCH, "Manual Cooling Enable"],
     ["coolingScheduleStartTime", DOMAIN_TIME, "Cooling schedule start time"],
     ["coolingScheduleEndTime", DOMAIN_TIME, "Cooling schedule end time"],
+    ["cicCompatibilityMode", DOMAIN_SWITCH, "CiC Compatibility Mode"],
     ["silentModeOverride", DOMAIN_SELECT, "Silent Mode Override"],
     ["controlModeOverride", DOMAIN_SELECT, "CM Override"],
     ["heatingEnableSelected", DOMAIN_BINARY_SENSOR, "Heating Enable (Selected)"],
@@ -1393,6 +1394,7 @@
     "hpWaterCalibrationResultSupplyOffset",
     "hpWaterCalibrationResultSupplySource",
   ]);
+  export const CIC_COMPATIBILITY_KEYS = ["cicCompatibilityMode"];
   export const OPENTHERM_SETTING_KEYS = ["otEnabled", "otLinkProblem"];
   export const BOILER_SETTING_KEYS = [
     "auxHeatSourcePresent",
@@ -2401,6 +2403,7 @@
     "lifetimeEnergyHourRetention",
     "lifetimeEnergyHistoryCapture",
     "lifetimeEnergyHistoryClear",
+    ...CIC_COMPATIBILITY_KEYS,
     ...OPENTHERM_SETTING_KEYS,
     ...OPENTHERM_DIAGNOSTIC_KEYS,
     ...BOILER_DIAGNOSTIC_KEYS,
@@ -2511,6 +2514,7 @@
         "otEnabled",
         "cicPollingEnabled",
         "cicFeedUrl",
+        "cicCompatibilityMode",
       ],
     },
     {
