@@ -24,5 +24,4 @@ packages:
     vars:
       sensor_sources_duo_flow_internal: "${sensor_sources_duo_flow_internal}"
   oq_ble: !include ../oq_ble.yaml
-  oq_chill_coordination: !include ../oq_chill_coordination.yaml
-  oq_chill_transport: !include ../oq_chill_transport.yaml
+  # Fork: de Chill-packages (oq_chill_coordination, oq_chill_transport) doen hier bewust niet mee.
