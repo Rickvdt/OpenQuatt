@@ -45,6 +45,7 @@ export function getInstallationMonitoringModel() {
     || isInstallationMonitoringBinaryActive("compressorCyclingWarning72h")
     || (hasHp2 && isInstallationMonitoringBinaryActive("alternatingCompressorStartsWarning"));
   const cyclingAlertLatched = isInstallationMonitoringBinaryActive("compressorCyclingAlertLatched");
+  const cicPollingEnabled = isInstallationMonitoringIntegrationEnabled("cicPollingEnabled");
   const otEnabled = isInstallationMonitoringIntegrationEnabled("otEnabled");
   const isOtThermostatSource = (key) => (
     hasEntity(key) && String(getEntityValue(key) || "").trim() === "OT thermostat"
@@ -86,6 +87,9 @@ export function getInstallationMonitoringModel() {
         : t("monitoring.lowWaterPressure"),
       copy: t("monitoring.lowWaterPressureCopy"),
     });
+  }
+  if (cicPollingEnabled) {
+    addBinaryProblem("cicDataStale", t("monitoring.cicStale"));
   }
   if (otEnabled && isInstallationMonitoringBinaryActive("otLinkProblem")) {
     problems.push({

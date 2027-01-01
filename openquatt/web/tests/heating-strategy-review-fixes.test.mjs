@@ -73,7 +73,7 @@ test("ontbrekende OT- of CIC-activering faalt gesloten", () => {
   assert.equal(getActiveConfiguredThermostatSource(), "");
 });
 
-test("actief OpenTherm blijft beschikbaar en een oude CiC-keuze blijft afwezig", () => {
+test("actieve, gekoppelde OT- en CIC-bronnen blijven beschikbaar", () => {
   resetState({
     strategy: { value: CURVE_STRATEGY },
     roomTempSource: { value: "OT thermostat" },
@@ -87,7 +87,7 @@ test("actief OpenTherm blijft beschikbaar en een oude CiC-keuze blijft afwezig",
   state.entities.roomSetpointSource = { value: "CIC" };
   state.entities.cicPollingEnabled = { value: true, state: "ON" };
   state.entities.cicFeedUrl = { value: "http://192.0.2.1/feed" };
-  assert.equal(getActiveConfiguredThermostatSource(), "");
+  assert.equal(getActiveConfiguredThermostatSource(), "CIC");
 });
 
 test("strategieswitch schrijft de warmtetoestemming pas nadat de strategie is opgeslagen", async () => {

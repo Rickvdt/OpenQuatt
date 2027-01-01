@@ -53,8 +53,8 @@ class QConfigCompositionContractTest(unittest.TestCase):
                     str(config["openquatt_usage_telemetry"]["pt1000_ignore_faults_switch"]),
                     "oq_pt1000_ignore_master_initiated_fault_detection_faults",
                 )
-                self.assertNotIn("cic_polling_switch", config["openquatt_usage_telemetry"])
-                self.assertNotIn("openquatt_cic", config)
+                self.assertEqual(str(config["openquatt_usage_telemetry"]["cic_polling_switch"]), "cic_enable")
+                self.assertIn("openquatt_cic", config)
                 self.assertEqual(str(config["openquatt_ble"]["id"]), "oq_ble_receiver")
                 self.assertEqual(str(config["openquatt_ble"]["web_auth"]), "oq_web_auth_store")
                 self.assertNotIn("esp32_ble_tracker", config)

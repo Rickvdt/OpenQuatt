@@ -35,9 +35,19 @@ def entity_block(source: str, entity_id: str) -> str:
 
 class CoolingScheduleContractTest(unittest.TestCase):
     def test_cooling_source_indices_are_upgrade_safe(self) -> None:
-        expected = ["HA input", "API input", "MQTT", "Disabled", "OT thermostat", "Schedule"]
+        legacy_prefix = [
+            "CIC",
+            "HA input",
+            "API input",
+            "MQTT",
+            "CIC or HA input",
+            "Disabled",
+            "OT thermostat",
+        ]
+        expected = [*legacy_prefix, "Schedule"]
         self.assertEqual(select_options(SELECT_OT, "cooling_enable_source"), expected)
-        self.assertIn("oq_source_preferences::restore", SELECT_OT)
+        self.assertEqual(expected[6], "OT thermostat")
+        self.assertEqual(expected[7], "Schedule")
 
         # This feature is cooling-only; never expose the shared enum through
         # the heating selector or change its persisted option indices.

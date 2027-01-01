@@ -166,6 +166,7 @@ const ISSUE_746_FLOW_KEYS = [
   "flowSelectedRoute",
   "flowLocal",
   "controllerFlow",
+  "cicFlowrate",
   "hp1PumpIpwmCommand",
   "hp2PumpIpwmCommand",
   "hp1PumpIpwmFeedback",
@@ -214,7 +215,7 @@ test("debugobservability wordt additief achter het bestaande opnamecontract gepl
   const issue746EndIndex = powerInputEndIndex + ISSUE_746_FLOW_KEYS.length;
   const defrostBoilerEndIndex = issue746EndIndex + DEFROST_BOOILER_KEYS.length;
 
-  assert.equal(legacyTailIndex, 133);
+  assert.equal(legacyTailIndex, 134);
   assert.deepEqual(
     DEBUG_RECORDING_KEYS.slice(legacyTailIndex + 1, observabilityEndIndex),
     OBSERVABILITY_KEYS,
@@ -282,6 +283,7 @@ test("systeemrecorder bewaart bronkeuzes, aanvoerfallback en ruwe sensormetingen
     "waterSupplyTempEsp",
     "waterSupplyTempPt1000",
     "waterSupplyTempDs18b20",
+    "cicWaterSupplyTemp",
     "waterSupplyTempHa",
     "waterSupplyTempHaValid",
     "waterSupplyCalibrationOffset",
@@ -295,9 +297,14 @@ test("systeemrecorder bewaart bronkeuzes, aanvoerfallback en ruwe sensormetingen
     "heatingCurveModifierSource",
     "heatingCurveModifierHaEffectiveValid",
     "curveModifier",
+    "cicPollingEnabled",
+    "cicJsonFeedOk",
+    "cicLastSuccessAge",
     "outsideTempHaValid",
     "roomTempHaValid",
     "roomSetpointHaValid",
+    "cicRoomTemp",
+    "cicRoomSetpoint",
     "outsideTempHa",
     "roomTempHa",
     "roomSetpointHa",
@@ -307,7 +314,7 @@ test("systeemrecorder bewaart bronkeuzes, aanvoerfallback en ruwe sensormetingen
   ];
   assert.deepEqual(DEBUG_RECORDING_KEYS.slice(-keys.length), keys);
   const packages = [...FIRMWARE_ENTITY_PACKAGES,
-    "../../oq_local_sensors.yaml", "../../oq_ha_inputs.yaml",
+    "../../oq_local_sensors.yaml", "../../oq_cic.yaml", "../../oq_ha_inputs.yaml",
     "../../oq_hp_water_calibration.yaml", "../../oq_cooling_safety.yaml",
     "../../profiles/heatpump_controller_q/local_sensors.yaml",
     "../../profiles/heatpump_controller_q/status_leds.yaml",
@@ -464,9 +471,10 @@ test("ODU-registervelden verwijzen naar bestaande getemplatete HP-entities", asy
 });
 
 test("issue 746 legt flowbron en pompdiagnostiek volledig vast", async () => {
-  const [sensorSources, flowPackage, qProfile, hpPackage] = await Promise.all([
+  const [sensorSources, flowPackage, cicPackage, qProfile, hpPackage] = await Promise.all([
     readFile(new URL("../../oq_sensor_sources.yaml", import.meta.url), "utf8"),
     readFile(new URL("../../oq_flow_control.yaml", import.meta.url), "utf8"),
+    readFile(new URL("../../oq_cic.yaml", import.meta.url), "utf8"),
     readFile(new URL("../../profiles/heatpump_controller_q/local_sensors.yaml", import.meta.url), "utf8"),
     readFile(new URL("../../oq_HP_io.yaml", import.meta.url), "utf8"),
   ]);
@@ -499,6 +507,11 @@ test("issue 746 legt flowbron en pompdiagnostiek volledig vast", async () => {
     optional: true,
   });
   assert.deepEqual(ENTITY_DEFS.controllerFlow, { domain: "sensor", name: "Controller Flow", optional: true });
+  assert.deepEqual(ENTITY_DEFS.cicFlowrate, {
+    domain: "sensor",
+    name: "CIC - Flowrate (filtered)",
+    optional: true,
+  });
   assert.deepEqual(ENTITY_DEFS.hp1PumpIpwmCommand, {
     domain: "sensor",
     name: "HP1 - Pump iPWM command",
@@ -529,6 +542,7 @@ test("issue 746 legt flowbron en pompdiagnostiek volledig vast", async () => {
   assert.match(qProfile, /name: "Custom Flow Meter Pulses Per Liter"/);
   assert.match(qProfile, /name: "Controller Flow"/);
   assert.match(flowPackage, /name: "Flow average \(local\)"/);
+  assert.match(cicPackage, /name: "CIC - Flowrate \(filtered\)"/);
   assert.match(sensorSources, /flow\.curve_route\(\) : oq_sensor_source::runtime\(\)\.flow_route\(\)\);/);
   assert.match(sensorSources, /id: flow_route_selected\r?\n    name: "Flow Selected Route"\r?\n    entity_category: diagnostic/);
   assert.match(hpPackage, /id: \$\{hp_id\}_pump_ipwm_command/);

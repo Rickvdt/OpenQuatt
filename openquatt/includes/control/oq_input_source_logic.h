@@ -10,12 +10,14 @@ enum class Source : uint8_t {
   AUTO,
   LOCAL,
   OUTDOOR,
-  HA = 5,  // Slot 4 was used by CiC.
+  CIC,
+  HA,
   API,
   MQTT,
   OPENTHERM,
   DISABLED,
-  HEATING_CURVE = 11,  // Slot 10 was used by the CiC or HA combination.
+  CIC_OR_HA,
+  HEATING_CURVE,
   SCHEDULE,
   OPEN_METEO,
   BLE,
@@ -142,6 +144,7 @@ inline bool ha_live_valid_with_legacy_freshness(bool entity_valid, const TimedSt
 struct NumericSources {
   NumericSample local;
   NumericSample outdoor;
+  NumericSample cic;
   NumericSample ha;
   NumericSample api;
   NumericSample mqtt;
@@ -156,6 +159,8 @@ inline NumericSample sample_for(Source source, const NumericSources& sources) {
       return sources.local;
     case Source::OUTDOOR:
       return sources.outdoor;
+    case Source::CIC:
+      return sources.cic;
     case Source::HA:
       return sources.ha;
     case Source::API:
@@ -258,6 +263,7 @@ inline NumericSelection select_outside(Source selected, const NumericSources& so
 
 struct EnableSources {
   BinarySample opentherm;
+  BinarySample cic;
   BinarySample ha;
   BinarySample api;
   BinarySample mqtt;
@@ -270,12 +276,17 @@ inline BinarySample binary_for(Source source, const EnableSources& sources) {
   switch (source) {
     case Source::OPENTHERM:
       return valid_binary(sources.opentherm);
+    case Source::CIC:
+      return valid_binary(sources.cic);
     case Source::HA:
       return valid_binary(sources.ha);
     case Source::API:
       return valid_binary(sources.api);
     case Source::MQTT:
       return valid_binary(sources.mqtt);
+    case Source::CIC_OR_HA:
+      return {(sources.cic.valid && sources.cic.value) || (sources.ha.valid && sources.ha.value),
+              sources.cic.valid || sources.ha.valid};
     case Source::SCHEDULE:
       return valid_binary(sources.schedule);
     default:
@@ -294,7 +305,7 @@ inline BinarySample select_cooling_enable(Source selected, const EnableSources& 
   return binary_for(selected, sources);
 }
 
-enum class FlowRoute : uint8_t { NONE = 0, CONTROLLER = 2, HP1, HP2, AGGREGATE, PUMPS_STOPPED };
+enum class FlowRoute : uint8_t { NONE = 0, CIC, CONTROLLER, HP1, HP2, AGGREGATE, PUMPS_STOPPED };
 constexpr uint8_t V1_AGGREGATE_ROUTE = static_cast<uint8_t>(FlowRoute::AGGREGATE) | 0x80U;
 
 enum class ControllerFlowMode : uint8_t { OTHER = 0, LOCAL, AUTO };
@@ -303,6 +314,8 @@ enum class FlowAggregateOperation : uint8_t { NONE = 0, ARITHMETIC_MEAN, MAXIMUM
 
 inline const char* flow_route_name(FlowRoute route) {
   switch (route) {
+    case FlowRoute::CIC:
+      return "CIC";
     case FlowRoute::CONTROLLER:
       return "Controller";
     case FlowRoute::HP1:
@@ -327,6 +340,7 @@ struct FlowInputs {
   bool all_relevant_pumps_stopped = false;
   ControllerFlowMode controller_mode = ControllerFlowMode::OTHER;
   OutdoorFlowMode outdoor_mode = OutdoorFlowMode::AGGREGATE;
+  NumericSample cic;
   NumericSample controller;
   NumericSample hp1;
   NumericSample hp2;
@@ -356,6 +370,7 @@ inline FlowAggregateOperation observed_flow_aggregate_operation(const FlowInputs
 }
 
 inline FlowSelection select_flow(const FlowInputs& input) {
+  if (input.selected == Source::CIC) return flow_sample(input.cic, FlowRoute::CIC);
   if (input.selected != Source::OUTDOOR) return {};
   const bool controller_only =
       input.q_hardware && (input.controller_mode == ControllerFlowMode::LOCAL ||

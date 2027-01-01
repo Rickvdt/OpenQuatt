@@ -1184,6 +1184,9 @@ class Runtime : public esphome::ota::OTAGlobalStateListener {
       if (std::isfinite(demand_w)) this->invalidate_shadow_(oq_power_house::ShadowDemandReason::EXTERNAL_OVERRIDE);
     });
     watch_shadow_source_(id(heating_enable_source));
+    id(cic_feed_url).add_on_state_callback([this](const std::string&) {
+      this->invalidate_shadow_(oq_power_house::ShadowDemandReason::SOURCE_CHANGED);
+    });
     watch_measurement_number_(id(hp1_water_in_temp_offset));
     watch_measurement_number_(id(hp1_water_out_temp_offset));
 #if OQ_TOPOLOGY_DUO

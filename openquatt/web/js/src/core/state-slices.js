@@ -93,6 +93,7 @@ export function createDiagnosticsState() {
     serviceTaskModalScrollRestoreToken: 0,
     historyStorageModalScrollRestoreToken: 0,
     quickStartScrollRestoreToken: 0,
+    quickStartCicFeedUrlDraft: null,
     quickStartThermostatSourceDraft: null,
     quickStartSetupDraft: "",
     quickStartSetupConfirmation: "",
@@ -146,6 +147,7 @@ export function createSettingsState() {
     installationMonitoringDetailsOpen: false,
     compressorLimitsOpen: false,
     integrationDiagnosticsOpen: false,
+    cicAddressOpen: false,
     // Chill pairing draft ({ peerId, name, label, code }) and the slot awaiting unpair confirmation.
     chillPairing: null,
     chillUnpairConfirm: 0,

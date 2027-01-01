@@ -12,7 +12,8 @@ export const WEB_BUNDLE_BUDGETS = [
     // The switch for controlling a Chill from the app, in both locales: +1,909 B raw / +389 B gzip
     // versus dev b79dc6cc (Node 24.4.1).
     // Flow calibration and emergency flow labels in both locales: +803 B raw / +273 B gzip vs dev 00016e71.
-    rawGrowthAllowance: 19_830,
+    // Fork: CiC JSON feed and M2 settings, removed upstream in #1104 and #1122: +10,000 B raw.
+    rawGrowthAllowance: 30_330,
     // Includes passive learning, trend goals, the curve editor and air-purge status.
     // With daily-learning UI and legacy compatibility, plus the performance invitation.
     // dev baseline: 1,308,178 B; invitation adds ~7.5 kB raw / ~2.6 kB gzip on Node 24.14.1.
@@ -233,5 +234,5 @@ export const WEB_BUNDLE_BUDGETS = [
   // Tarieven 5 met flowkalibratie op dev 1f7cec27: 256.215 B raw, 51.467 B gzip (Node 24.14.1).
   // Detailed Power House info: 258,534 B raw, +619 B gzip versus eb50038e98fdc6b7f7013b99c59d9b043e8135b8 (Node 24.14.1); raises the raw cap by 2,016 B.
   // BLE on dev c0be0a58: +4,468 B raw / +899 B gzip (Node 24.14.1).
-  { file: "css/openquatt-app.css", raw: 263_016, gzipBaselineCeiling: 51_580 },
+  { file: "css/openquatt-app.css", raw: 263_516, gzipBaselineCeiling: 51_580 },
 ];

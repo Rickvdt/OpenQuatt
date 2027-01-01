@@ -35,12 +35,9 @@ class NvsBudgetTest(unittest.TestCase):
 
     def test_flow_records_do_not_replace_the_tariff_catalogue_budget(self) -> None:
         config = q_config()
-        config["openquatt_source_preferences"] = {}
-        config["select"] = [{"id": "oq_q_flow_source"}]
         config["globals"] = [{"id": "oq_flow_calibration_ipwm", "restore_value": False}]
         entries = budget.estimate_custom_preferences(config)
         self.assertEqual(entries["openquatt_energy_history"], 2 * (7 + 17 + 19))
-        self.assertEqual(entries["Q Flow Source migration"], budget.blob_entries(4))
         self.assertEqual(entries["oq_flow_curve"], budget.blob_entries(44))
 
     def test_flow_curve_is_budgeted_once_for_the_calibration_package(self) -> None:
