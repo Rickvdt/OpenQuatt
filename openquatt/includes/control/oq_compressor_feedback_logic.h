@@ -29,9 +29,9 @@ struct Snapshot {
     // Tijdens de aanloop is de gemeten Hz geen maat voor wat dit commando levert: een V1.5 staat dan
     // 20-30 s op 3-29 Hz, onder het laagste kaartpunt. Zo'n stand heeft geen geldige voorspelling, de
     // feedbackhold valt weg en de dispatcher jaagt met better_heat op andere standen en de tweede unit.
-    // Plan daarom met het commando. Bewezen vermogen (confirmed_frequency) blijft de gemeten Hz.
-    if (spinning_up && level > 0 && requested_hz > 0 && nominal == requested_hz) return nominal;
-    if (level > 0 && requested_hz > 0 && nominal == requested_hz && actual_hz > 0) return actual_hz;
+    // Plan daarom zoals voor de start: met de eerder geleerde Hz van deze stand, anders met het commando.
+    // Bewezen vermogen (confirmed_frequency) blijft de gemeten Hz.
+    if (!spinning_up && level > 0 && requested_hz > 0 && nominal == requested_hz && actual_hz > 0) return actual_hz;
     return level > 0 && level < kLevels && hz[level] > 0 ? hz[level] : nominal;
   }
   int confirmed_frequency(unsigned level, int nominal) const {
@@ -96,8 +96,16 @@ class Observer {
     const bool running = in.applied_level > 0 && in.applied_level < static_cast<int>(kLevels);
     if (!running || !in.fresh || in.defrost || in.working_mode != 2) this->end_run_();
     // Alleen een gemeten stilstand opent een nieuwe aanloop, in elke modus en ook tijdens ontdooien. Een
-    // telemetriegat, stand 0 of een al draaiende compressor na een herstart is geen start.
-    if (in.fresh && std::isfinite(in.actual_hz) && in.actual_hz >= 0 && in.actual_hz < 1) this->seen_stopped_ = true;
+    // telemetriegat, stand 0 of een al draaiende compressor na een herstart is geen start. De klok loopt vanaf
+    // de eerste meting waarin de compressor weer draait, niet pas vanaf de eerste meting in Heating.
+    if (in.fresh && std::isfinite(in.actual_hz) && in.actual_hz >= 0) {
+      if (in.actual_hz < 1) {
+        this->seen_stopped_ = true;
+      } else if (this->seen_stopped_) {
+        this->seen_stopped_ = this->reached_command_ = false;
+        this->ramp_since_ms_ = in.receipt_age_ms == UINT32_MAX ? in.received_ms : in.now_ms - in.receipt_age_ms;
+      }
+    }
     if (!in.fresh || in.defrost) {
       this->tracking_ = false;
       out.missing = running && !in.defrost;
@@ -131,10 +139,6 @@ class Observer {
       if (!this->continuous_run_) {
         this->continuous_run_ = true;
         this->run_since_ms_ = in.now_ms - receipt_age;
-      }
-      if (this->seen_stopped_) {
-        this->seen_stopped_ = this->reached_command_ = false;
-        this->ramp_since_ms_ = in.now_ms - receipt_age;
       }
       this->run_receipt_ms_ = in.received_ms;
       // Alleen de aanloop na een stilstand telt; daarna, en na kStartupMs, geldt de gemeten Hz weer. Zo blijft

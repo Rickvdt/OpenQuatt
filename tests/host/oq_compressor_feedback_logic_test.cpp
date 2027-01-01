@@ -423,8 +423,9 @@ void test_startup_ramp_plans_with_the_command() {
   assert(!out.spinning_up && out.frequency(3, 30) == 22);
   // Een gemelde stilstand (0 Hz bij een commando) opent wel een nieuwe aanloop.
   gap.observe(table(), 3, reading(kStartupMs + 131000, 3, 0));
+  // Die plant met de eerder geleerde 39 Hz van deze stand, net als voor de start.
   out = gap.observe(table(), 3, reading(kStartupMs + 141000, 3, 10));
-  assert(out.spinning_up && out.frequency(3, 30) == 30);
+  assert(out.spinning_up && out.frequency(3, 30) == 39 && out.confirmed_frequency(3, 30) == 10);
   // Ook een stilstand die de ODU in een andere modus of tijdens ontdooien meldt, terwijl de stand blijft staan.
   for (bool defrost : {false, true}) {
     Observer restarted;
@@ -434,7 +435,7 @@ void test_startup_ramp_plans_with_the_command() {
     halted.defrost = defrost;
     restarted.observe(table(), 3, halted);
     out = restarted.observe(table(), 3, reading(181000, 3, 10));
-    assert(out.spinning_up && out.frequency(3, 30) == 30);
+    assert(out.spinning_up && out.frequency(3, 30) == 39);
   }
   // Een onderbreking tijdens de aanloop beëindigt hem niet, en verlengt de grens van kStartupMs ook niet.
   for (bool mode_blip : {false, true}) {
@@ -466,11 +467,17 @@ void test_startup_ramp_plans_with_the_command() {
   retabled.observe(table(), 3, reading(1000, 0, 0));
   retabled.observe(table(), 4, reading(11000, 3, 3));
   assert(retabled.observe(table(), 4, reading(21000, 3, 3)).spinning_up);
-  // Ook midden in een aanloop niet: die loopt door op zijn eigen klok.
-  retabled.observe(table(), 3, reading(31000, 3, 10));
-  out = retabled.observe(table(), 3, reading(41000, 3, 10));
+  // Ook midden in een aanloop niet: die loopt door op zijn eigen klok. Ruim na de boot, zodat een vergeten
+  // begintijd opvalt.
+  constexpr uint32_t kLater = 3600000;
+  Observer switched;
+  switched.observe(table(), 3, reading(kLater, 0, 0));
+  switched.observe(table(), 3, reading(kLater + 10000, 3, 3));
+  switched.observe(table(), 4, reading(kLater + 20000, 3, 10));
+  out = switched.observe(table(), 4, reading(kLater + 30000, 3, 10));
   assert(out.spinning_up && out.frequency(3, 30) == 30 && out.confirmed_frequency(3, 30) == 10);
-  out = retabled.observe(table(), 3, reading(11000 + kStartupMs, 3, 10));
+  assert(switched.observe(table(), 4, reading(kLater + 10000 + kStartupMs - 1, 3, 10)).spinning_up);
+  out = switched.observe(table(), 4, reading(kLater + 10000 + kStartupMs, 3, 10));
   assert(!out.spinning_up && out.frequency(3, 30) == 10);
   // En een gehaalde aanloop begint er niet opnieuw door.
   Observer finished;
@@ -479,6 +486,27 @@ void test_startup_ramp_plans_with_the_command() {
   assert(!finished.observe(table(), 3, reading(21000, 3, 30)).spinning_up);
   finished.observe(table(), 4, reading(31000, 3, 20));
   assert(!finished.observe(table(), 4, reading(41000, 3, 20)).spinning_up);
+  // Een bekende ODU-begrenzing geldt ook tijdens de volgende aanloop, net als voor de start.
+  Observer limited;
+  for (uint32_t now = 1000; now <= 201000; now += 10000) limited.observe(table(), 3, reading(now, 10, 49));
+  for (uint32_t now = 211000; now <= 401000; now += 10000) out = limited.observe(table(), 3, reading(now, 0, 0));
+  assert(out.frequency(10, 90) == 49);
+  limited.observe(table(), 3, reading(411000, 10, 3));
+  out = limited.observe(table(), 3, reading(421000, 10, 20));
+  assert(out.spinning_up && out.frequency(10, 90) == 49);
+  // De klok loopt vanaf de echte herstart, ook als die tijdens ontdooien valt: daarna telt de gemeten Hz.
+  Observer defrosted;
+  auto defrosting = reading(1000, 7, 0);
+  defrosting.defrost = true;
+  defrosted.observe(table(), 3, defrosting);
+  for (uint32_t now = 11000; now <= 241000; now += 10000) {
+    defrosting = reading(now, 7, 48);
+    defrosting.defrost = true;
+    defrosted.observe(table(), 3, defrosting);
+  }
+  defrosted.observe(table(), 3, reading(251000, 7, 48));
+  out = defrosted.observe(table(), 3, reading(261000, 7, 48));
+  assert(!out.spinning_up && out.frequency(7, 72) == 48);
 }
 }  // namespace
 int main() {
