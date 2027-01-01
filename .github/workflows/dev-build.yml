@@ -29,7 +29,8 @@ jobs:
         run: |
           BASE_VERSION="$(awk -F'\"' '/^project_version: / { print $2 }' openquatt/oq_substitutions_common.yaml)"
           SHORT_SHA="${GITHUB_SHA::7}"
-          DEV_VERSION="${BASE_VERSION}-dev.${GITHUB_RUN_NUMBER}+${SHORT_SHA}"
+          # Forklabel na de +: zo is deze build herkenbaar, terwijl de versievergelijking gelijk blijft.
+          DEV_VERSION="${BASE_VERSION}-dev.${GITHUB_RUN_NUMBER}+fork.${SHORT_SHA}"
           echo "version=${DEV_VERSION}" >> "$GITHUB_OUTPUT"
 
   compile-profiles:
