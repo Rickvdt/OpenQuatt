@@ -466,6 +466,19 @@ void test_startup_ramp_plans_with_the_command() {
   retabled.observe(table(), 3, reading(1000, 0, 0));
   retabled.observe(table(), 4, reading(11000, 3, 3));
   assert(retabled.observe(table(), 4, reading(21000, 3, 3)).spinning_up);
+  // Ook midden in een aanloop niet: die loopt door op zijn eigen klok.
+  retabled.observe(table(), 3, reading(31000, 3, 10));
+  out = retabled.observe(table(), 3, reading(41000, 3, 10));
+  assert(out.spinning_up && out.frequency(3, 30) == 30 && out.confirmed_frequency(3, 30) == 10);
+  out = retabled.observe(table(), 3, reading(11000 + kStartupMs, 3, 10));
+  assert(!out.spinning_up && out.frequency(3, 30) == 10);
+  // En een gehaalde aanloop begint er niet opnieuw door.
+  Observer finished;
+  finished.observe(table(), 3, reading(1000, 0, 0));
+  finished.observe(table(), 3, reading(11000, 3, 3));
+  assert(!finished.observe(table(), 3, reading(21000, 3, 30)).spinning_up);
+  finished.observe(table(), 4, reading(31000, 3, 20));
+  assert(!finished.observe(table(), 4, reading(41000, 3, 20)).spinning_up);
 }
 }  // namespace
 int main() {

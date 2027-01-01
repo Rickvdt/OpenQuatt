@@ -70,9 +70,13 @@ class Observer {
 
   Snapshot observe(const std::array<uint8_t, kLevels>& nominal, uint8_t variant, const Observation& in) {
     if (nominal != this->nominal_ || variant != this->variant_) {
-      const bool seen_stopped = this->seen_stopped_;
+      // De stilstand en een lopende aanloop horen bij de compressor, niet bij de tabel.
+      const bool seen_stopped = this->seen_stopped_, reached_command = this->reached_command_;
+      const uint32_t ramp_since_ms = this->ramp_since_ms_;
       *this = {};
       this->seen_stopped_ = seen_stopped;
+      this->reached_command_ = reached_command;
+      this->ramp_since_ms_ = ramp_since_ms;
       this->nominal_ = nominal;
       this->variant_ = variant;
       this->identity_ms_ = in.now_ms;
