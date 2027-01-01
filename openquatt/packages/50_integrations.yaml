@@ -23,5 +23,4 @@ packages:
     file: ../oq_sensor_sources.yaml
     vars:
       sensor_sources_duo_flow_internal: "${sensor_sources_duo_flow_internal}"
-  oq_ble: !include ../oq_ble.yaml
-  # Fork: de Chill-packages (oq_chill_coordination, oq_chill_transport) doen hier bewust niet mee.
+  # Fork: Bluetooth (oq_ble) en de Chill-packages (oq_chill_coordination, oq_chill_transport) doen hier bewust niet mee.

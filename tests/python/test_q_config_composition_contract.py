@@ -35,7 +35,7 @@ def yaml_key_pattern(key: str) -> str:
 
 class QConfigCompositionContractTest(unittest.TestCase):
     @unittest.skipUnless(importlib.util.find_spec("esphome"), "ESPHome is required for package composition")
-    def test_standard_q_builds_include_ble_weather_and_measurement_archive(self) -> None:
+    def test_standard_q_builds_include_weather_and_measurement_archive(self) -> None:
         from esphome.config import read_config
         from esphome.core import CORE
 
@@ -55,8 +55,7 @@ class QConfigCompositionContractTest(unittest.TestCase):
                 )
                 self.assertEqual(str(config["openquatt_usage_telemetry"]["cic_polling_switch"]), "cic_enable")
                 self.assertIn("openquatt_cic", config)
-                self.assertEqual(str(config["openquatt_ble"]["id"]), "oq_ble_receiver")
-                self.assertEqual(str(config["openquatt_ble"]["web_auth"]), "oq_web_auth_store")
+                self.assertNotIn("openquatt_ble", config)
                 self.assertNotIn("esp32_ble_tracker", config)
                 self.assertNotIn("esp32_ble", config)
                 startup_actions = [
@@ -88,12 +87,12 @@ class QConfigCompositionContractTest(unittest.TestCase):
                     self.assertIn(key, weather)
                 selects = {str(item["id"]): item for item in config["select"]}
                 ble_sources = {key for key, item in selects.items() if "BLE" in item.get("options", [])}
-                self.assertEqual(ble_sources, {"room_temp_source", "cooling_dew_point_source"})
-                for key, previous, default in (
-                    ("room_temp_source", ["OT thermostat", "HA input", "API input", "MQTT"], "OT thermostat"),
+                self.assertEqual(ble_sources, set())
+                for key, options, default in (
+                    ("room_temp_source", ["CIC", "OT thermostat", "HA input", "API input", "MQTT"], "OT thermostat"),
                     ("cooling_dew_point_source", ["Auto", "Home Assistant", "API input", "MQTT"], "Auto"),
                 ):
-                    self.assertEqual(selects[key]["options"], [*previous, "BLE"])
+                    self.assertEqual(selects[key]["options"], options)
                     self.assertEqual(selects[key]["initial_option"], default)
                 for tariff in ("oq_electricity_tariff_source", "oq_gas_tariff_source"):
                     actions = selects[tariff]["on_value"][0]["then"]
