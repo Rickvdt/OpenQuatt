@@ -1809,6 +1809,32 @@ void test_duo_to_single_keeps_the_runtime_lead() {
   in.hp1.stop_inhibit_left_s = 20;
   out = decide_dispatch(in, cfg, {});
   assert(out.hp1_level == 1 && out.hp2_level == 1 && out.reason == Reason::HOLD_ACTIVE);
+  // Tijdens het wachten blijven de standen staan. Een lead die eerst terugmoduleert, houdt daarna zijn nieuwe
+  // stand vast, kan het niet overnemen en stopt alsnog.
+  auto waiting = in;
+  waiting.requested_w = 2400.0f;
+  waiting.hp2.candidate.previous_applied_level = 3;
+  const float heat_w[] = {0.0f, 1700.0f, 2400.0f, 2500.0f};
+  for (auto* unit : {&waiting.hp1, &waiting.hp2})
+    for (int level = 1; level <= 3; ++level) {
+      unit->levels[level].thermal_w = heat_w[level];
+      unit->levels[level].electrical_w = heat_w[level] / 4.0f;
+    }
+  for (int left_s = 40; left_s >= 0; left_s -= 10) {
+    waiting.hp1.stop_inhibited = left_s > 0;
+    waiting.hp1.stop_inhibit_left_s = left_s;
+    out = decide_dispatch(waiting, cfg, {});
+    if (left_s > 0)
+      assert(out.hp1_level == 1 && out.hp2_level == 3 && out.reason == Reason::HOLD_ACTIVE);
+    else
+      assert(out.hp1_level == 0 && out.hp2_level == 2 && out.reason != Reason::HOLD_ACTIVE);
+  }
+  // Zakt de vraag zo ver dat de Duo zelf sterk zou terugmoduleren, dan wacht hij niet op hoge standen.
+  auto falling = in;
+  falling.hp1.candidate.previous_applied_level = 5;
+  falling.hp2.candidate.previous_applied_level = 5;
+  out = decide_dispatch(falling, cfg, {});
+  assert(out.hp1_level == 1 && out.hp2_level == 0 && out.reason == Reason::BETTER_HEAT);
   // Nog lang te gaan: niet wachten, dan blijft HP1 zoals voorheen.
   in.hp1.stop_inhibit_left_s = 200;
   out = decide_dispatch(in, cfg, {});
